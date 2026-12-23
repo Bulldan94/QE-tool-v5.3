@@ -1,0 +1,66 @@
+name: Build desktop apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+          - os: windows-latest
+            target: windows
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller pymupdf openpyxl pillow
+
+      # 若整个项目位于仓库根目录，把下面的 WORKDIR 改成 "."
+      - name: Locate app dir
+        run: |
+          if [ -f app.py ]; then echo "WORKDIR=." >> "$GITHUB_ENV";
+          elif [ -f dimextract/app.py ]; then echo "WORKDIR=dimextract" >> "$GITHUB_ENV";
+          else echo "app.py not found"; exit 1; fi
+
+      - name: Build (macOS .app)
+        if: matrix.target == 'mac'
+        run: |
+          cd "$WORKDIR/packaging" && python make_icon.py; cd "$OLDPWD"
+          ICON=""; [ -f packaging/appicon.icns ] && ICON="--icon packaging/appicon.icns"
+          python -m PyInstaller --noconfirm --clean --windowed \
+            --name "EVW QE Drawing Summary Tool" \
+            --add-data "icon_1024.png:." --hidden-import openpyxl $ICON \
+            --distpath packaging/dist --workpath packaging/build --specpath packaging \
+            app.py
+
+      - name: Build (Windows .exe)
+        if: matrix.target == 'windows'
+        run: |
+          cd "$WORKDIR/packaging" && python make_icon.py; cd "$OLDPWD"
+          ICON=""; [ -f packaging/appicon.ico ] && ICON="--icon packaging/appicon.ico"
+          python -m PyInstaller --noconfirm --clean --onefile --windowed \
+            --name EVW_QE_DrawingSummaryTool \
+            --add-data "icon_1024.png;." --hidden-import openpyxl $ICON \
+            --distpath packaging/dist --workpath packaging/build --specpath packaging \
+            app.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}-app
+          path: ${{ env.WORKDIR }}/packaging/dist/
