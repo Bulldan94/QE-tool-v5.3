@@ -41,7 +41,7 @@ jobs:
         if: matrix.target == 'mac'
         run: |
           cd "$WORKDIR/packaging" && python make_icon.py; cd "$OLDPWD"
-          ICON=""; [ -f packaging/appicon.icns ] && ICON="--icon packaging/appicon.icns"
+          ICON=""; [ -f packaging/appicon.icns ] && ICON="--icon $PWD/packaging/appicon.icns"
           python -m PyInstaller --noconfirm --clean --windowed \
             --name "EVW QE Drawing Summary Tool" \
             --add-data "icon_1024.png:." --hidden-import openpyxl $ICON \
@@ -52,7 +52,7 @@ jobs:
         if: matrix.target == 'windows'
         run: |
           cd "$WORKDIR/packaging" && python make_icon.py; cd "$OLDPWD"
-          ICON=""; [ -f packaging/appicon.ico ] && ICON="--icon packaging/appicon.ico"
+          ICON=""; [ -f packaging/appicon.ico ] && ICON="--icon $PWD/packaging/appicon.ico"
           python -m PyInstaller --noconfirm --clean --onefile --windowed \
             --name EVW_QE_DrawingSummaryTool \
             --add-data "icon_1024.png;." --hidden-import openpyxl $ICON \
